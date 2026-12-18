@@ -103,9 +103,9 @@ module direction_array #(
     // ------------------------------------------------------------------ row-pairs
     logic signed [PREW-1:0] pre0 [NRP], pre1 [NRP], res0 [NRP], res1 [NRP];
     for (genvar p = 0; p < NRP; p++) begin : rp
-        row_pair #(.K(K), .J(J), .WB(WB), .NSLOT(NSLOT), .S(S), .L(L), .ROWS(ROWS), .ROW0(2*p), .XF(XF), .PF(PF),
+        row_pair #(.K(K), .J(J), .WB(WB), .NSLOT(NSLOT), .S(S), .L(L), .ROWS(ROWS), .ROW0(2*p), .XF(XF), .PF(PF), .HB(HB),
                    .ROM_FILE($sformatf("%s/rom_d%0d_p%0d.mem", ROM_DIR, D, p)),
-                   .BIAS_FILE($sformatf("%s/bias_d%0d.mem", ROM_DIR, D))) u (
+                   .BIAS_FILE($sformatf("%s/bias_d%0d_p%0d.mem", ROM_DIR, D, p))) u (
             .clk(clk), .ins(ins_r), .opnd(opnd_r), .x_opnd(x_r), .tp(tp), .t1(t1), .t2(t2),
             .pre0(pre0[p]), .pre1(pre1[p]), .res0(res0[p]), .res1(res1[p]));
     end

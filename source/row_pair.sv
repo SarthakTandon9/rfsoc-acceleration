@@ -15,6 +15,7 @@ module row_pair #(
     parameter int ROW0 = 0,
     parameter int XF = 13,
     parameter int PF = 14,
+    parameter int HB = 8,             // hidden-state bits (LUT-lane operand width)
     parameter string ROM_FILE = "",
     parameter string BIAS_FILE = ""
 ) (
@@ -45,15 +46,18 @@ module row_pair #(
     wire isx = ins.valid && ins.op == OP_X;
 
     // ------------------------------------------------------------------ LUT columns -> C words
+    // The operand is the HB-bit hidden state (the bus is wider only for other formats); the packed word
+    // {p1 + sext_borrow, p0_low} needs only a (PW-FIELD)-bit decrement, not a 48-bit add.
     logic signed [PW-1:0] cword [K];
     for (genvar j = 0; j < K; j++) begin : cw
         if (j < J) begin : lut
             wire signed [WB-1:0] w0 = romw[(2*(J-1-j))*WB +: WB];
             wire signed [WB-1:0] w1 = romw[(2*(J-1-j)+1)*WB +: WB];
-            wire signed [OPW-1:0] a = opnd[K + j];
-            (* use_dsp = "no" *) logic signed [WB+OPW-1:0] p0, p1;
+            wire signed [HB-1:0] a = opnd[K + j][HB-1:0];
+            (* use_dsp = "no" *) logic signed [WB+HB-1:0] p0, p1;
             always_ff @(posedge clk) begin p0 <= w0 * a; p1 <= w1 * a; end
-            assign cword[j] = (PW'(p1) <<< FIELD) + PW'(p0);
+            wire signed [PW-FIELD-1:0] hi = (PW-FIELD)'(p1) + {(PW-FIELD){p0[WB+HB-1]}};
+            assign cword[j] = {hi, FIELD'(p0)};
         end else begin : nolut
             assign cword[j] = '0;
         end
@@ -97,25 +101,22 @@ module row_pair #(
     end
 
     // ------------------------------------------------------------------ stage 2 (c+4 -> c+5): sum + bias + projection -> pre; sum -> res
-    logic [PREW-1:0] bias_all [0:L*ROWS-1];
-    logic signed [PREW-1:0] b0_tbl [0:L-1], b1_tbl [0:L-1];
-    initial begin
-        if (BIAS_FILE != "") $readmemh(BIAS_FILE, bias_all);
-        for (int l = 0; l < L; l++) begin
-            b0_tbl[l] = BIAS_FILE != "" ? $signed(bias_all[l*ROWS + ROW0]) : '0;
-            b1_tbl[l] = BIAS_FILE != "" ? $signed(bias_all[l*ROWS + ROW0 + 1]) : '0;
-        end
-    end
+    // bias ROM: 2L entries {layer, half} for this pair (generated per row-pair)
+    (* rom_style = "distributed" *) logic [PREW-1:0] bias [0:2*L-1];
+    initial if (BIAS_FILE != "") $readmemh(BIAS_FILE, bias);
+    wire signed [PREW-1:0] b0 = $signed(bias[{t1.layer, 1'b0}]);
+    wire signed [PREW-1:0] b1 = $signed(bias[{t1.layer, 1'b1}]);
+    // projection RAM: {layer parity, t, half}; one write port (PROJ or X results). Layer 0 has only half 0
+    // (the input term) and first-of-layer steps only their early half, so those reads take one entry.
     (* ram_style = "distributed" *) logic signed [PREW-1:0] proj0 [0:(1<<PA)-1];
     (* ram_style = "distributed" *) logic signed [PREW-1:0] proj1 [0:(1<<PA)-1];
     wire [PA-1:0] rd_a = {t1.layer[0], t1.t[TB-1:0], 1'b0};
     wire [PA-1:0] rd_e = {t1.layer[0], t1.t[TB-1:0], t1.half};
-    wire signed [PREW-1:0] pj0 = t1.clr ? proj0[rd_e] : proj0[rd_a] + proj0[rd_a + 1];
-    wire signed [PREW-1:0] pj1 = t1.clr ? proj1[rd_e] : proj1[rd_a] + proj1[rd_a + 1];
-    wire signed [PREW-1:0] b0 = b0_tbl[t1.layer];
-    wire signed [PREW-1:0] b1 = b1_tbl[t1.layer];
+    wire one_half = t1.clr || (t1.layer == 2'd0);
+    wire signed [PREW-1:0] pj0 = one_half ? proj0[rd_e] : proj0[rd_a] + proj0[rd_a + 1];
+    wire signed [PREW-1:0] pj1 = one_half ? proj1[rd_e] : proj1[rd_a] + proj1[rd_a + 1];
     wire [PA-1:0] wr_a = {t2.layer[0], t2.t[TB-1:0], t2.half};
-    wire [PA-1:0] wr_a1 = {t2.layer[0], t2.t[TB-1:0], 1'b1};
+    wire wr_en = t2.valid && (t2.op == OP_PROJ || t2.op == OP_X);
     always_ff @(posedge clk) begin
         logic signed [RW-1:0] s0, s1;
         s0 = '0; s1 = '0;
@@ -124,13 +125,7 @@ module row_pair #(
         else begin res0 <= s0; res1 <= s1; end
         pre0 <= s0 + b0 + pj0;
         pre1 <= s1 + b1 + pj1;
-        if (t2.valid && (t2.op == OP_PROJ || t2.op == OP_X)) begin
-            proj0[wr_a] <= res0;
-            proj1[wr_a] <= res1;
-        end
-        if (t2.valid && t2.op == OP_X) begin
-            proj0[wr_a1] <= '0;
-            proj1[wr_a1] <= '0;
-        end
     end
+    always_ff @(posedge clk) if (wr_en) proj0[wr_a] <= res0;
+    always_ff @(posedge clk) if (wr_en) proj1[wr_a] <= res1;
 endmodule

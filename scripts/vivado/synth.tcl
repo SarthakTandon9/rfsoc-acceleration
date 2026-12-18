@@ -34,12 +34,12 @@ if {$top eq "row_pair"} {
     # one row-pair with its ROM: the DSP/LUT lane cell, trees and pre-add; the timing-critical block
     set gl [list K=[dict get $gd K] J=[dict get $gd J] WB=[dict get $gd WB] NSLOT=[dict get $gd NSLOT] \
             S=[dict get $gd S] L=[dict get $gd L] ROWS=[expr {4 * [dict get $gd H]}] ROW0=0 \
-            XF=[dict get $gd XF] PF=[dict get $gd PF] ROM_FILE=$dir/rom_d0_p0.mem BIAS_FILE=$dir/bias_d0.mem]
+            XF=[dict get $gd XF] PF=[dict get $gd PF] HB=[dict get $gd HB] ROM_FILE=$dir/rom_d0_p0.mem BIAS_FILE=$dir/bias_d0_p0.mem]
 }
 synth_design -top $top -part $part -mode out_of_context -generic $gl
 write_checkpoint -force [file join $out synth.dcp]
 report_utilization -file [file join $reports utilization.rpt]
-report_utilization -hierarchical -max_depth 3 -file [file join $reports utilization_hier.rpt]
+report_utilization -hierarchical -hierarchical_depth 3 -file [file join $reports utilization_hier.rpt]
 report_timing_summary -delay_type max -report_unconstrained -max_paths 20 -file [file join $reports timing.rpt]
 report_timing -delay_type max -max_paths 50 -nworst 1 -file [file join $reports worst_paths.rpt]
 set wns [get_property SLACK [get_timing_paths -max_paths 1 -nworst 1 -setup]]

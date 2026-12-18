@@ -333,12 +333,12 @@ class Gen:
                     width = 2 * self.K * wbits + 2 * self.J * wbits
                     lines.append(f"{word:0{(width + 3) // 4}X}")
                 (out / f"rom_d{d}_p{p}.mem").write_text("\n".join(lines) + "\n")
-        # biases: per direction, per layer, R rows Q.pf (24-bit); attention bias (2H rows) after the layers
+        # biases: one file per row-pair, 2L entries ordered {layer, half} (Q.pf, 24-bit)
         for d, sfx in ((0, ""), (1, "_reverse")):
-            lines = []
-            for l in range(self.L):
-                lines += [f"{int(b) & 0xFFFFFF:06X}" for b in m.q[f"b{l}{sfx}"]]
-            (out / f"bias_d{d}.mem").write_text("\n".join(lines) + "\n")
+            bl = [m.q[f"b{l}{sfx}"] for l in range(self.L)]
+            for p in range(self.NRP):
+                lines = [f"{int(bl[l][2 * p + half]) & 0xFFFFFF:06X}" for l in range(self.L) for half in (0, 1)]
+                (out / f"bias_d{d}_p{p}.mem").write_text("\n".join(lines) + "\n")
         # tables
         t = m.t
         (out / "sig.mem").write_text("\n".join(f"{v:03X}" for v in t.sig) + "\n")
