@@ -17,6 +17,7 @@ package c2_pkg;
     // schedule word (64-bit): valid[0] op[3:1] rom[11:4] src[15:12] t[19:16] half[20] dest_t[24:21]
     // last[25] first[26] layer[28:27] clr[29] shift[33:30] (signed: result alignment to Q.PF)
     typedef struct packed {
+        logic        acc;
         logic signed [3:0] shift;
         logic        clr;
         logic [1:0]  layer;
@@ -34,7 +35,7 @@ package c2_pkg;
     function automatic sched_t decode(input logic [63:0] w);
         decode.valid = w[0]; decode.op = w[3:1]; decode.rom = w[11:4]; decode.src = w[15:12]; decode.t = w[19:16];
         decode.half = w[20]; decode.dest_t = w[24:21]; decode.last = w[25]; decode.first = w[26];
-        decode.layer = w[28:27]; decode.clr = w[29]; decode.shift = w[33:30];
+        decode.layer = w[28:27]; decode.clr = w[29]; decode.shift = w[33:30]; decode.acc = w[34];
     endfunction
 
     // tag that follows an op from issue to its result
@@ -46,6 +47,7 @@ package c2_pkg;
         logic [1:0]  layer;
         logic        clr;
         logic signed [3:0] shift;
+        logic        acc;
     } tag_t;
 
     function automatic logic signed [15:0] sat16(input logic signed [31:0] v);

@@ -6,18 +6,38 @@ Living record of the sub-microsecond attention-BiLSTM core for the emitter model
 598,109 parameters, scaler 539.394 nm / 0.0933 nm). Goal: correct inference in under 1 µs on the
 fabric path of an RFSoC 4x2 at a 300 MHz ceiling.
 
-## Status (2026-12-14)
+## Status (2026-12-18)
 
 | config (K DSP lanes, J LUT columns per row-pair) | issue slots per 82-column matvec | cycles (Verilator, start → y_valid) | at 300 MHz | at 250 MHz | exactness |
 | --- | ---: | ---: | ---: | ---: | --- |
 | K=11, J=0 | 8 | 371 | 1.24 µs | 1.48 µs | 86/86 windows exact |
-| K=11, J=3 | 6 | ~294 | ~0.98 µs | 1.18 µs | (J=3 last verified at 312 before the pre-stage fold) |
+| K=11, J=3 | 6 | 303 | 1.01 µs | 1.21 µs | 86/86 windows exact |
 | **K=11, J=6** | 5 | **272** | **0.91 µs** | 1.09 µs | 86/86 windows exact |
 
 "Exact" means every output word equals the bit-exact integer reference (`scripts/ref/qref.py`)
 over all 86 rolling windows of the section; the reference deviates from the float model by at
 most 2.5 pm (rule: 9.4 pm, a tenth of a spectrometer pixel; see `precision_study.md`).
-Nothing has been synthesized yet: 300 MHz is the design clock, the cycle counts are simulation.
+300 MHz is the design clock; the cycle counts are simulation. The row-pair (the replicated
+block, 328 copies) has been synthesized out of context in Vivado at 3.333 ns; the full core has not.
+
+### Row-pair synthesis (Vivado OOC, 3.333 ns, C2(b) FAST, run s3, 2026-12-18)
+
+| J | WNS (post-synth) | DSP48E2 | LUTs (logic) | LUTRAM (RAM32M16) | CARRY8 | FDRE | LUTs × 328 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | +0.684 ns | 11 | 1,143 | 12 | 39 | 312 | 375k |
+| 3 | +0.684 ns | 11 | 1,603 | 12 | 73 | 395 | 526k |
+| 6 | +0.684 ns | 11 | 1,823 | 12 | 111 | 480 | 598k |
+
+Timing closes at every J with margin; area does not: the device has 425k LUTs, and the arrays
+alone exceed it at J=3 and J=6 (cells, attention tail and control add roughly 40k). The s3 run
+already includes the first area pass (input carried on the operand bus for op X instead of DSP
+input muxes; one alignment shift per row sum after the tree instead of per lane; borrows counted
+once; 20-bit lane partials). The second pass, verified exact in simulation and not yet
+synthesized, folds bias and the second projection half into the stored projection entry (stage 2
+adds one word, one LUTRAM read port), makes the op-X shift a per-direction constant, and sizes
+lane partials from the generator's bound (16 bits for FAST). The remaining lever that keeps the
+cycle count is the reduction tree; the one that costs cycles is cascading lane pairs through the
+DSP PCIN port (one extra cycle per step, 272 → 288, 0.96 µs).
 
 Other sections on the same generator and RTL (K=11, J=6), all windows exact:
 
@@ -74,7 +94,7 @@ Where the 272 cycles go (J=6): X 4 + first step 12; layers: steps of 5 + 12 = 17
 ATTEQ 5 + 6 + 16 = 27. Half-wise alignment: projection halves and the four attention terms are
 truncated to Q.PF separately before being added (the reference models the same order).
 
-## Resource expectations (to be measured)
+## Resource expectations (estimates; row-pair measured above)
 
 DSPs: 2 × 164 × 11 = 3,608 lanes + 3 per cell × 164 = 492 ≈ 4,100 (96 %). LUTs (J=6): LUT
 multipliers 2 × 328 × 6 × ~25 ≈ 100k, reduction trees 10 × 40-bit × 328 ≈ 130k, weight ROMs

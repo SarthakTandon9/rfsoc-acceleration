@@ -13,6 +13,8 @@ module direction_array #(
     parameter int SCHED_LEN = 512,
     parameter int XF = 13,
     parameter int PF = 14, GB = 9, IB = 11, CB = 16, CF = 12, CIB = 11, HB = 8, HF = 7,
+    parameter int LRW = 16,           // per-lane partial width (generator)
+    parameter int XSH = 4,            // right shift aligning this direction's layer-0 input products to Q.PF
     parameter string ROM_DIR = ""
 ) (
     input  logic clk,
@@ -90,7 +92,7 @@ module direction_array #(
         if (rst) for (int i = 0; i < 5; i++) tg[i] <= '0;
         else begin
             tg[0] <= '{valid: ins_r.valid && ins_r.last, op: ins_r.op, t: ins_r.dest_t, half: ins_r.half,
-                       layer: ins_r.layer, clr: ins_r.clr, shift: ins_r.shift};
+                       layer: ins_r.layer, clr: ins_r.clr, shift: ins_r.shift, acc: ins_r.acc};
             for (int i = 1; i < 5; i++) tg[i] <= tg[i-1];
         end
     end
@@ -100,7 +102,7 @@ module direction_array #(
     // ------------------------------------------------------------------ row-pairs
     logic signed [PREW-1:0] pre0 [NRP], pre1 [NRP], res0 [NRP], res1 [NRP];
     for (genvar p = 0; p < NRP; p++) begin : rp
-        row_pair #(.K(K), .J(J), .WB(WB), .NSLOT(NSLOT), .S(S), .L(L), .ROWS(ROWS), .ROW0(2*p), .XF(XF), .PF(PF), .HB(HB),
+        row_pair #(.K(K), .J(J), .WB(WB), .NSLOT(NSLOT), .S(S), .L(L), .ROWS(ROWS), .ROW0(2*p), .XF(XF), .PF(PF), .HB(HB), .LRW(LRW), .XSH(XSH),
                    .ROM_FILE($sformatf("%s/rom_d%0d_p%0d.mem", ROM_DIR, D, p)),
                    .BIAS_FILE($sformatf("%s/bias_d%0d_p%0d.mem", ROM_DIR, D, p))) u (
             .clk(clk), .ins(ins_r), .opnd(opnd_r), .tp(tp), .t1(t1), .t2(t2),

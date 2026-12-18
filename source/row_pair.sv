@@ -16,6 +16,8 @@ module row_pair #(
     parameter int XF = 13,
     parameter int PF = 14,
     parameter int HB = 8,             // hidden-state bits (LUT-lane operand width)
+    parameter int LRW = 16,           // per-lane partial width (generator proves the bound)
+    parameter int XSH = 4,            // constant right shift aligning layer-0 input products to Q.PF
     parameter string ROM_FILE = "",
     parameter string BIAS_FILE = ""
 ) (
@@ -35,10 +37,9 @@ module row_pair #(
     localparam int LW = 2 * WB;
     localparam int ROMW = K * LW + 2 * J * WB;
     localparam int SW = FIELD + 19;
-    localparam int LRW = 20;                   // per-lane row partial: |sum| < 2^19 by the generator guard
     localparam int RW = PREW;
     localparam int TB = (S > 1) ? $clog2(S) : 1;
-    localparam int PA = TB + 2;
+    localparam int PA = TB + 1;                // projection entries {layer parity, t}
 
     // ------------------------------------------------------------------ weight ROM
     (* rom_style = "distributed" *) logic [ROMW-1:0] rom [0:NSLOT-1];
@@ -99,29 +100,20 @@ module row_pair #(
             l1_0[g] <= s0; l1_1[g] <= s1;
         end
         nb_q <= 4'($countones(borrow));
-        // op X (single products, negative alignment): right shift of the lane values
-        x0_q <= RW'(pacc[0]) >>> (-tp.shift);
-        x1_q <= RW'(pacc[1]) >>> (-tp.shift);
+        // op X (single products, negative alignment): constant right shift of the lane values
+        x0_q <= RW'(pacc[0]) >>> XSH;
+        x1_q <= RW'(pacc[1]) >>> XSH;
     end
 
-    // ------------------------------------------------------------------ stage 2 (c+4 -> c+5): sum + bias + projection -> pre; sum -> res
-    // bias ROM: 2L entries {layer, half} for this pair (generated per row-pair)
+    // ------------------------------------------------------------------ stage 2 (c+4 -> c+5): shift + sum + projection -> pre; sum -> res
+    // The projection entry {layer parity, t} holds bias + input term (layer 0) or bias + the projection halves
+    // written so far, so the chain adds one word. The bias enters at an entry's first write (acc = 0).
     (* rom_style = "distributed" *) logic [PREW-1:0] bias [0:2*L-1];
     initial if (BIAS_FILE != "") $readmemh(BIAS_FILE, bias);
-    wire signed [PREW-1:0] b0 = $signed(bias[{t1.layer, 1'b0}]);
-    wire signed [PREW-1:0] b1 = $signed(bias[{t1.layer, 1'b1}]);
-    // projection RAM: {layer parity, t, half}; one write port (PROJ or X results). Layer 0 has only half 0
-    // (the input term) and first-of-layer steps only their early half, so those reads take one entry.
     (* ram_style = "distributed" *) logic signed [PREW-1:0] proj0 [0:(1<<PA)-1];
     (* ram_style = "distributed" *) logic signed [PREW-1:0] proj1 [0:(1<<PA)-1];
-    wire [PA-1:0] rd_a = {t1.layer[0], t1.t[TB-1:0], 1'b0};
-    wire [PA-1:0] rd_e = {t1.layer[0], t1.t[TB-1:0], t1.half};
-    wire one_half = t1.clr || (t1.layer == 2'd0);
-    wire signed [PREW-1:0] pj0 = one_half ? proj0[rd_e] : proj0[rd_a] + proj0[rd_a + 1];
-    wire signed [PREW-1:0] pj1 = one_half ? proj1[rd_e] : proj1[rd_a] + proj1[rd_a + 1];
-    wire [PA-1:0] wr_a = {t2.layer[0], t2.t[TB-1:0], t2.half};
-    wire wr_en = t2.valid && (t2.op == OP_PROJ || t2.op == OP_X);
-    // the alignment (a left shift, exact) is applied once to each row sum here, not per lane
+    wire [PA-1:0] rd_a = {t1.layer[0], t1.t[TB-1:0]};
+    logic signed [PREW-1:0] rq0, rq1;                 // entry read at stage 2, reused by the write a cycle later
     function automatic logic signed [RW-1:0] lsh(input logic signed [RW-1:0] v, input logic signed [3:0] sh);
         return v <<< sh[2:0];
     endfunction
@@ -133,9 +125,15 @@ module row_pair #(
         s0 = lsh(s0, t1.shift); s1 = lsh(s1, t1.shift);
         if (t1.op == OP_X) begin res0 <= x0_q; res1 <= x1_q; end
         else begin res0 <= s0; res1 <= s1; end
-        pre0 <= s0 + b0 + pj0;
-        pre1 <= s1 + b1 + pj1;
+        rq0 <= proj0[rd_a]; rq1 <= proj1[rd_a];
+        pre0 <= s0 + proj0[rd_a];
+        pre1 <= s1 + proj1[rd_a];
     end
-    always_ff @(posedge clk) if (wr_en) proj0[wr_a] <= res0;
-    always_ff @(posedge clk) if (wr_en) proj1[wr_a] <= res1;
+    // write (c+5 -> c+6): first write of an entry adds the bias, a later half adds to the stored value
+    wire [PA-1:0] wr_a = {t2.layer[0], t2.t[TB-1:0]};
+    wire wr_en = t2.valid && (t2.op == OP_PROJ || t2.op == OP_X);
+    wire signed [PREW-1:0] base0 = t2.acc ? rq0 : $signed(bias[{t2.layer, 1'b0}]);
+    wire signed [PREW-1:0] base1 = t2.acc ? rq1 : $signed(bias[{t2.layer, 1'b1}]);
+    always_ff @(posedge clk) if (wr_en) proj0[wr_a] <= res0 + base0;
+    always_ff @(posedge clk) if (wr_en) proj1[wr_a] <= res1 + base1;
 endmodule

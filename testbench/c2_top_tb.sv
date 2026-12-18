@@ -3,7 +3,7 @@
 module c2_top_tb #(
     parameter int H = 82, L = 4, S = 4, K = 11, J = 0, WB = 6, NSLOT = 128, SCHED_LEN = 512,
     parameter int XF = 15, PF = 14, GB = 9, IB = 11, CB = 16, CF = 12, CIB = 11, HB = 8, HF = 7, EB = 16, RB = 12,
-    parameter int VF = 15, SF = 15, WBP = 8,
+    parameter int VF = 15, SF = 15, WBP = 8, LRW = 16, XSH0 = 4, XSH1 = 4,
     parameter logic signed [31:0] FC_B = 0,
     parameter string ROM_DIR = ""
 );
@@ -12,7 +12,7 @@ module c2_top_tb #(
     logic start = 0, x_we = 0; logic [3:0] x_idx = 0; logic signed [XW-1:0] x_val = 0;
     logic busy, y_valid; logic signed [31:0] y_fixed; logic [15:0] cycles;
     c2_top #(.H(H), .L(L), .S(S), .K(K), .J(J), .WB(WB), .NSLOT(NSLOT), .SCHED_LEN(SCHED_LEN), .XF(XF), .PF(PF), .GB(GB), .IB(IB),
-             .CB(CB), .CF(CF), .CIB(CIB), .HB(HB), .HF(HF), .EB(EB), .RB(RB), .VF(VF), .SF(SF), .WBP(WBP), .FC_B(FC_B), .ROM_DIR(ROM_DIR)) dut (
+             .CB(CB), .CF(CF), .CIB(CIB), .HB(HB), .HF(HF), .EB(EB), .RB(RB), .VF(VF), .SF(SF), .WBP(WBP), .LRW(LRW), .XSH0(XSH0), .XSH1(XSH1), .FC_B(FC_B), .ROM_DIR(ROM_DIR)) dut (
         .clk(clk), .rst(rst), .start(start), .x_we(x_we), .x_idx(x_idx), .x_val(x_val),
         .busy(busy), .y_valid(y_valid), .y_fixed(y_fixed), .cycles(cycles));
 

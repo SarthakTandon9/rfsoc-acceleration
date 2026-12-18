@@ -13,7 +13,7 @@ GPARAMS = -GH=$(call param,H,82) -GL=$(call param,L,4) -GS=$(call param,S,4) -GK
 	-GNSLOT=$(call param,NSLOT,128) -GSCHED_LEN=$(call param,SCHED_LEN,512) -GXF=$(call param,XF,15) -GPF=$(call param,PF,14) \
 	-GGB=$(call param,GB,9) -GIB=$(call param,IB,11) -GCB=$(call param,CB,16) -GCF=$(call param,CF,12) -GCIB=$(call param,CIB,11) \
 	-GHB=$(call param,HB,8) -GHF=$(call param,HF,7) -GEB=$(call param,EB,16) -GRB=$(call param,RB,12) -GWBP=$(call param,WB_PROJ,8) \
-	-GVF=$(call param,VF,15) -GSF=$(call param,SF,15) -GFC_B=$(call param,FC_B_FIXED,0) -GROM_DIR='"$(DIR)"'
+	-GVF=$(call param,VF,15) -GSF=$(call param,SF,15) -GLRW=$(call param,LRW,16) -GXSH0=$(call param,XSH0,4) -GXSH1=$(call param,XSH1,4) -GFC_B=$(call param,FC_B_FIXED,0) -GROM_DIR='"$(DIR)"'
 VFLAGS ?= --binary --timing -sv -Wno-fatal -Wno-SHORTREAL -j 4
 
 .PHONY: gen test lint sweep clean help

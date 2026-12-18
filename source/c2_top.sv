@@ -3,7 +3,7 @@
 module c2_top #(
     parameter int H = 82, L = 4, S = 4, K = 11, J = 0, WB = 6, NSLOT = 128, SCHED_LEN = 512,
     parameter int XF = 15, PF = 14, GB = 9, IB = 11, CB = 16, CF = 12, CIB = 11, HB = 8, HF = 7, EB = 16, RB = 12,
-    parameter int VF = 15, SF = 15, WBP = 8,
+    parameter int VF = 15, SF = 15, WBP = 8, LRW = 16, XSH0 = 4, XSH1 = 4,
     parameter logic signed [31:0] FC_B = 0,
     parameter string ROM_DIR = ""
 ) (
@@ -27,7 +27,7 @@ module c2_top #(
     logic [4*H*PREW-1:0] res_vec [2];
     for (genvar d = 0; d < 2; d++) begin : arr
         direction_array #(.D(d), .H(H), .L(L), .S(S), .K(K), .J(J), .WB(WB), .NSLOT(NSLOT), .SCHED_LEN(SCHED_LEN), .XF(XF),
-                          .PF(PF), .GB(GB), .IB(IB), .CB(CB), .CF(CF), .CIB(CIB), .HB(HB), .HF(HF), .ROM_DIR(ROM_DIR)) u (
+                          .PF(PF), .GB(GB), .IB(IB), .CB(CB), .CF(CF), .CIB(CIB), .HB(HB), .HF(HF), .LRW(LRW), .XSH(d == 0 ? XSH0 : XSH1), .ROM_DIR(ROM_DIR)) u (
             .clk(clk), .rst(rst), .start(start), .x_vec(x_vec), .own_t_flat(own_t[d]), .oth_t_flat(own_t[1-d]),
             .res_tag(res_tag[d]), .res_vec(res_vec[d]));
     end

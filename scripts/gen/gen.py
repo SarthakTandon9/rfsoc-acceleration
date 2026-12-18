@@ -70,11 +70,12 @@ def pack_word(w1: int, w0: int, wb: int) -> int:
     return ((w1p & ((1 << wb) - 1)) << wb) | (w0 & ((1 << wb) - 1))
 
 
-def encode_sched(valid, op, rom_slot, src, t, half, dest_t, last, first, layer=0, clr=0, shift=0) -> int:
-    """valid[0] op[3:1] rom[11:4] src[15:12] t[19:16] half[20] dest_t[24:21] last[25] first[26] layer[28:27] clr[29]"""
+def encode_sched(valid, op, rom_slot, src, t, half, dest_t, last, first, layer=0, clr=0, shift=0, acc=0) -> int:
+    """valid[0] op[3:1] rom[11:4] src[15:12] t[19:16] half[20] dest_t[24:21] last[25] first[26] layer[28:27] clr[29]
+    shift[33:30] acc[34] (PROJ: add to the entry already holding the other half)"""
     assert 0 <= rom_slot < 256 and 0 <= t < 16 and 0 <= dest_t < 16 and 0 <= layer < 4
     return (int(valid) | (op << 1) | (rom_slot << 4) | (src << 12) | (t << 16) | (half << 20) | (dest_t << 21)
-            | (int(last) << 25) | (int(first) << 26) | (layer << 27) | (int(clr) << 29) | ((shift & 0xF) << 30))
+            | (int(last) << 25) | (int(first) << 26) | (layer << 27) | (int(clr) << 29) | ((shift & 0xF) << 30) | (int(acc) << 34))
 
 
 class Gen:
@@ -161,6 +162,7 @@ class Gen:
             raise SystemExit(f"packed field overflow: worst per-lane partial {worst} >= 2^{self.FIELD - 1}; "
                              f"this format/geometry needs a narrower hidden state or unpacked lanes")
         self.pack_worst = worst
+        self.lrw = max(16, worst.bit_length() + 2)        # per-lane partial width in the RTL (sign + guard)
 
     # ---------------------------------------------------------------- schedule
     def build_schedule(self):
@@ -293,6 +295,16 @@ class Gen:
                         missing = [dep for dep in ops[n]["deps"] if dep not in ready_at]
                         print("STUCK", n, "missing deps:", missing, "unknown:", [m for m in missing if m not in ops])
                 raise AssertionError("scheduler stuck")
+        # projection entries {direction, layer, t}: the second write adds to the first (which also carries the bias)
+        for d in (0, 1):
+            for l in range(1, L):
+                for t in range(S):
+                    halves = [n for n in (f"PROJ dt{d} l{l} t{t} half0", f"PROJ dt{d} l{l} t{t} half1") if n in ops]
+                    halves.sort(key=lambda n: issued[n])
+                    for i, n in enumerate(halves):
+                        ops[n]["acc"] = int(i > 0)
+        for r in sched[0] + sched[1]:
+            r["acc"] = ops[r["name"]].get("acc", 0)
         att_last = max(ready_at[n] for n in ops if n.startswith("ATTE"))
         # attn_tail: q_ok (1) + usum (1) + u (1) + products (1) + tree (2) + softmax/output (10)
         self.total_cycles = att_last + 1 + 1 + 1 + 1 + 2 + 10
@@ -350,7 +362,7 @@ class Gen:
         for d in (0, 1):
             words = ["0"] * (self.total_cycles + 1)
             for r in self.sched[d]:
-                words[r["cycle"]] = f"{encode_sched(1, r['op'], r['rom'] + r['slot_idx'], r['src'], r['t'], r['half'], r['dest_t'], r['last'], r['first'], r['layer'], r['clr'], r['shift']):016X}"
+                words[r["cycle"]] = f"{encode_sched(1, r['op'], r['rom'] + r['slot_idx'], r['src'], r['t'], r['half'], r['dest_t'], r['last'], r['first'], r['layer'], r['clr'], r['shift'], r.get('acc', 0)):016X}"
             words = [w if w != "0" else "0" * 16 for w in words]
             (out / f"sched_d{d}.mem").write_text("\n".join(words) + "\n")
         # v (score) and fc weights for the tail, 2H each, two's complement WB_PROJ bits
@@ -369,6 +381,7 @@ class Gen:
                       wfrac={k: v[1] for k, v in m.q.items() if isinstance(v, tuple)},
                       scaler=dict(mean_nm=m.mean, sd_nm=m.sd), fc_b=m.fc_b,
                       VF=wf["v"] + f.gb - 1, SF=wf["fc"] + f.hf, FC_B_FIXED=int(round(m.fc_b * 2 ** (wf["fc"] + f.hf))),
+                      LRW=self.lrw, XSH0=-(f.pf - (wf["ih0"] + m.xf)), XSH1=-(f.pf - (wf["ih0_reverse"] + m.xf)),
                       slot_names={d: self.slot_names[d] for d in (0, 1)})
         (out / "params.json").write_text(json.dumps(params, indent=1))
         # schedule listing for humans
