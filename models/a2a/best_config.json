@@ -1,0 +1,23 @@
+{
+  "params": {
+    "lr": 0.005013621940133401,
+    "hidden": 70,
+    "seq_len": 3,
+    "layers": 1,
+    "dropout": 0.0
+  },
+  "seed": 20320223,
+  "best_val_mse": 0.22622598707675934,
+  "validation_rmse_nm": 0.18201170773945619,
+  "validation_mse_nm2": 0.03312826175423322,
+  "best_epoch": 174,
+  "stop_epoch": 194,
+  "optimizer_updates": 970,
+  "seconds": 4.173508121166378,
+  "scaler_mean_nm": 548.5916785081159,
+  "scaler_std_nm": 0.3826732268871047,
+  "n_parameters": 80501,
+  "peak_allocated_bytes": 91390976,
+  "peak_reserved_bytes": 815792128,
+  "trial": 116
+}

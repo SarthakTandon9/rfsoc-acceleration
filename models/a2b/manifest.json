@@ -1,0 +1,131 @@
+{
+ "name": "a2b",
+ "section": "A2_5ms/section_017",
+ "hidden": 152,
+ "layers": 3,
+ "seq_len": 9,
+ "dropout": 0.37991409599728243,
+ "scaler_mean_nm": 548.8591603903391,
+ "scaler_std_nm": 0.44156823810032686,
+ "n_parameters": 1488081,
+ "tensors": {
+  "encoder_lstm.weight_ih_l0": [
+   608,
+   1
+  ],
+  "encoder_lstm.weight_hh_l0": [
+   608,
+   152
+  ],
+  "encoder_lstm.bias_ih_l0": [
+   608
+  ],
+  "encoder_lstm.bias_hh_l0": [
+   608
+  ],
+  "encoder_lstm.weight_ih_l0_reverse": [
+   608,
+   1
+  ],
+  "encoder_lstm.weight_hh_l0_reverse": [
+   608,
+   152
+  ],
+  "encoder_lstm.bias_ih_l0_reverse": [
+   608
+  ],
+  "encoder_lstm.bias_hh_l0_reverse": [
+   608
+  ],
+  "encoder_lstm.weight_ih_l1": [
+   608,
+   304
+  ],
+  "encoder_lstm.weight_hh_l1": [
+   608,
+   152
+  ],
+  "encoder_lstm.bias_ih_l1": [
+   608
+  ],
+  "encoder_lstm.bias_hh_l1": [
+   608
+  ],
+  "encoder_lstm.weight_ih_l1_reverse": [
+   608,
+   304
+  ],
+  "encoder_lstm.weight_hh_l1_reverse": [
+   608,
+   152
+  ],
+  "encoder_lstm.bias_ih_l1_reverse": [
+   608
+  ],
+  "encoder_lstm.bias_hh_l1_reverse": [
+   608
+  ],
+  "encoder_lstm.weight_ih_l2": [
+   608,
+   304
+  ],
+  "encoder_lstm.weight_hh_l2": [
+   608,
+   152
+  ],
+  "encoder_lstm.bias_ih_l2": [
+   608
+  ],
+  "encoder_lstm.bias_hh_l2": [
+   608
+  ],
+  "encoder_lstm.weight_ih_l2_reverse": [
+   608,
+   304
+  ],
+  "encoder_lstm.weight_hh_l2_reverse": [
+   608,
+   152
+  ],
+  "encoder_lstm.bias_ih_l2_reverse": [
+   608
+  ],
+  "encoder_lstm.bias_hh_l2_reverse": [
+   608
+  ],
+  "attention.attn.weight": [
+   304,
+   608
+  ],
+  "attention.attn.bias": [
+   304
+  ],
+  "attention.v.weight": [
+   1,
+   304
+  ],
+  "fc_out.weight": [
+   1,
+   304
+  ],
+  "fc_out.bias": [
+   1
+  ]
+ },
+ "checkpoint_sha256": "74af2d65ca3e3b9552e465b8dd46bd452d18a92431d37fe0da35ca095920aea5",
+ "replay_max_abs_diff_nm": 5.480052641360089e-05,
+ "frames": {
+  "train": [
+   1,
+   72
+  ],
+  "validation": [
+   73,
+   81
+  ],
+  "test": [
+   82,
+   90
+  ]
+ }
+}

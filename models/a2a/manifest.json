@@ -1,0 +1,75 @@
+{
+ "name": "a2a",
+ "section": "A2_5ms/section_059",
+ "hidden": 70,
+ "layers": 1,
+ "seq_len": 3,
+ "dropout": 0.0,
+ "scaler_mean_nm": 548.5916785081159,
+ "scaler_std_nm": 0.3826732268871047,
+ "n_parameters": 80501,
+ "tensors": {
+  "encoder_lstm.weight_ih_l0": [
+   280,
+   1
+  ],
+  "encoder_lstm.weight_hh_l0": [
+   280,
+   70
+  ],
+  "encoder_lstm.bias_ih_l0": [
+   280
+  ],
+  "encoder_lstm.bias_hh_l0": [
+   280
+  ],
+  "encoder_lstm.weight_ih_l0_reverse": [
+   280,
+   1
+  ],
+  "encoder_lstm.weight_hh_l0_reverse": [
+   280,
+   70
+  ],
+  "encoder_lstm.bias_ih_l0_reverse": [
+   280
+  ],
+  "encoder_lstm.bias_hh_l0_reverse": [
+   280
+  ],
+  "attention.attn.weight": [
+   140,
+   280
+  ],
+  "attention.attn.bias": [
+   140
+  ],
+  "attention.v.weight": [
+   1,
+   140
+  ],
+  "fc_out.weight": [
+   1,
+   140
+  ],
+  "fc_out.bias": [
+   1
+  ]
+ },
+ "checkpoint_sha256": "cc57385a4503b10d8a71cf660ad9eb4ac825cba0986b1d22026005a83636164a",
+ "replay_max_abs_diff_nm": 3.6494566302280873e-07,
+ "frames": {
+  "train": [
+   1,
+   72
+  ],
+  "validation": [
+   73,
+   81
+  ],
+  "test": [
+   82,
+   90
+  ]
+ }
+}

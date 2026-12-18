@@ -1,0 +1,33 @@
+{
+  "fingerprint": "0f287d23e66079a069d67392449613dffb77bb380cbf169db2e88b7258965011",
+  "utc": "2026-11-18T03:39:15.427392+00:00",
+  "section": 103,
+  "neural": {
+    "params": {
+      "lr": 0.005456198253073714,
+      "hidden": 145,
+      "seq_len": 9,
+      "layers": 2,
+      "dropout": 0.02351055738676452
+    },
+    "seed": 20364303,
+    "best_val_mse": 0.13599039614200592,
+    "validation_rmse_nm": 0.03258546266274644,
+    "validation_mse_nm2": 0.0010618123769452422,
+    "best_epoch": 63,
+    "stop_epoch": 83,
+    "optimizer_updates": 332,
+    "seconds": 3.4298884000163525,
+    "scaler_mean_nm": 539.3730102798232,
+    "scaler_std_nm": 0.08836286166841745,
+    "n_parameters": 847671,
+    "peak_allocated_bytes": 122104320,
+    "peak_reserved_bytes": 538968064,
+    "trial": 196
+  },
+  "arfima_selected": true,
+  "checkpoint_sha256": "869b234c6d8a1ff46efe033882da0b75a19c2ad6ac220552997046a4cc777406",
+  "arfima_sha256": "d6b4fec2327ce9b4bfc81d4030ac5705c000250ad80db4c93ac3303568171336",
+  "selection": "rolling one-step validation only; coefficients frozen; no test values used",
+  "test_observations_loaded": false
+}

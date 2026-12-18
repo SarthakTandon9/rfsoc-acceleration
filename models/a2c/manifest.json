@@ -1,0 +1,159 @@
+{
+ "name": "a2c",
+ "section": "A2_5ms/section_089",
+ "hidden": 60,
+ "layers": 4,
+ "seq_len": 9,
+ "dropout": 0.3971732794035672,
+ "scaler_mean_nm": 548.7840734047536,
+ "scaler_std_nm": 0.3191215848039244,
+ "n_parameters": 321481,
+ "tensors": {
+  "encoder_lstm.weight_ih_l0": [
+   240,
+   1
+  ],
+  "encoder_lstm.weight_hh_l0": [
+   240,
+   60
+  ],
+  "encoder_lstm.bias_ih_l0": [
+   240
+  ],
+  "encoder_lstm.bias_hh_l0": [
+   240
+  ],
+  "encoder_lstm.weight_ih_l0_reverse": [
+   240,
+   1
+  ],
+  "encoder_lstm.weight_hh_l0_reverse": [
+   240,
+   60
+  ],
+  "encoder_lstm.bias_ih_l0_reverse": [
+   240
+  ],
+  "encoder_lstm.bias_hh_l0_reverse": [
+   240
+  ],
+  "encoder_lstm.weight_ih_l1": [
+   240,
+   120
+  ],
+  "encoder_lstm.weight_hh_l1": [
+   240,
+   60
+  ],
+  "encoder_lstm.bias_ih_l1": [
+   240
+  ],
+  "encoder_lstm.bias_hh_l1": [
+   240
+  ],
+  "encoder_lstm.weight_ih_l1_reverse": [
+   240,
+   120
+  ],
+  "encoder_lstm.weight_hh_l1_reverse": [
+   240,
+   60
+  ],
+  "encoder_lstm.bias_ih_l1_reverse": [
+   240
+  ],
+  "encoder_lstm.bias_hh_l1_reverse": [
+   240
+  ],
+  "encoder_lstm.weight_ih_l2": [
+   240,
+   120
+  ],
+  "encoder_lstm.weight_hh_l2": [
+   240,
+   60
+  ],
+  "encoder_lstm.bias_ih_l2": [
+   240
+  ],
+  "encoder_lstm.bias_hh_l2": [
+   240
+  ],
+  "encoder_lstm.weight_ih_l2_reverse": [
+   240,
+   120
+  ],
+  "encoder_lstm.weight_hh_l2_reverse": [
+   240,
+   60
+  ],
+  "encoder_lstm.bias_ih_l2_reverse": [
+   240
+  ],
+  "encoder_lstm.bias_hh_l2_reverse": [
+   240
+  ],
+  "encoder_lstm.weight_ih_l3": [
+   240,
+   120
+  ],
+  "encoder_lstm.weight_hh_l3": [
+   240,
+   60
+  ],
+  "encoder_lstm.bias_ih_l3": [
+   240
+  ],
+  "encoder_lstm.bias_hh_l3": [
+   240
+  ],
+  "encoder_lstm.weight_ih_l3_reverse": [
+   240,
+   120
+  ],
+  "encoder_lstm.weight_hh_l3_reverse": [
+   240,
+   60
+  ],
+  "encoder_lstm.bias_ih_l3_reverse": [
+   240
+  ],
+  "encoder_lstm.bias_hh_l3_reverse": [
+   240
+  ],
+  "attention.attn.weight": [
+   120,
+   240
+  ],
+  "attention.attn.bias": [
+   120
+  ],
+  "attention.v.weight": [
+   1,
+   120
+  ],
+  "fc_out.weight": [
+   1,
+   120
+  ],
+  "fc_out.bias": [
+   1
+  ]
+ },
+ "checkpoint_sha256": "53ccfbc8b237f4353dac976eff5a6bdcb89799314c071c19e0039b2a8c16073c",
+ "replay_max_abs_diff_nm": 3.796617284024251e-05,
+ "frames": {
+  "train": [
+   1,
+   72
+  ],
+  "validation": [
+   73,
+   81
+  ],
+  "test": [
+   82,
+   90
+  ]
+ }
+}
