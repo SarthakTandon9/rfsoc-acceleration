@@ -145,7 +145,7 @@ class Gen:
         |w0 * h| < 2^(FIELD-1) with |h| < 2^(hb-1) (ops are consecutive slot ids of one matvec)."""
         hmax = (1 << (self.f.hb - 1)) - 1
         xmax = (1 << 17) - 1
-        lim = 1 << (self.FIELD - 1)
+        lim = min(1 << (self.FIELD - 1), 1 << 19)        # packed field and the 20-bit lane partials in the RTL
         worst = 0
         for d in (0, 1):
             for name, ids in self.slots.items():

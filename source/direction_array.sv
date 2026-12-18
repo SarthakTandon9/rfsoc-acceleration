@@ -70,22 +70,19 @@ module direction_array #(
 
     // ------------------------------------------------------------------ operand mux (combinational into the DSP input registers)
     logic [OPW-1:0] opnd_r [CPC];
-    logic signed [XW-1:0] x_r;
-    function automatic logic signed [OPW-1:0] pick(input int col, input sched_t i);
+    function automatic logic signed [OPW-1:0] pick(input int col, input int j, input sched_t i);
         logic signed [OPW-1:0] v;
         v = '0;
         unique case (i.src)
             SRC_H:     v = (col < H) ? OPW'(h_cur[col]) : '0;
             SRC_OWN_T: v = (col < H) ? OPW'(own_t[i.t][col]) : '0;
             SRC_OTH_T: v = (col < H) ? OPW'(oth_t[i.t][col]) : '0;
+            SRC_X:     v = (j < 2) ? OPW'(x_vec[i.t]) : '0;      // op X: the input on lanes 0 and 1
             default:   v = '0;
         endcase
         return v;
     endfunction
-    always_comb begin
-        for (int j = 0; j < CPC; j++) opnd_r[j] = pick(int'(w_now) * CPC + j, ins_r);
-        x_r = (ins_r.src == SRC_X) ? x_vec[ins_r.t] : '0;
-    end
+    always_comb for (int j = 0; j < CPC; j++) opnd_r[j] = pick(int'(w_now) * CPC + j, j, ins_r);
 
     // ------------------------------------------------------------------ one tag pipeline for the array: ins_r (c) -> P (c+3, tg[2]) -> stage 1 (c+4, tg[3]) -> pre/res (c+5, tg[4])
     tag_t tg [5];
@@ -106,7 +103,7 @@ module direction_array #(
         row_pair #(.K(K), .J(J), .WB(WB), .NSLOT(NSLOT), .S(S), .L(L), .ROWS(ROWS), .ROW0(2*p), .XF(XF), .PF(PF), .HB(HB),
                    .ROM_FILE($sformatf("%s/rom_d%0d_p%0d.mem", ROM_DIR, D, p)),
                    .BIAS_FILE($sformatf("%s/bias_d%0d_p%0d.mem", ROM_DIR, D, p))) u (
-            .clk(clk), .ins(ins_r), .opnd(opnd_r), .x_opnd(x_r), .tp(tp), .t1(t1), .t2(t2),
+            .clk(clk), .ins(ins_r), .opnd(opnd_r), .tp(tp), .t1(t1), .t2(t2),
             .pre0(pre0[p]), .pre1(pre1[p]), .res0(res0[p]), .res1(res1[p]));
     end
     assign res_tag = t2;          // pre/res are valid in the same cycle as tg[4]

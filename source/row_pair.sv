@@ -35,6 +35,7 @@ module row_pair #(
     localparam int LW = 2 * WB;
     localparam int ROMW = K * LW + 2 * J * WB;
     localparam int SW = FIELD + 19;
+    localparam int LRW = 20;                   // per-lane row partial: |sum| < 2^19 by the generator guard
     localparam int RW = PREW;
     localparam int TB = (S > 1) ? $clog2(S) : 1;
     localparam int PA = TB + 2;
@@ -43,7 +44,6 @@ module row_pair #(
     (* rom_style = "distributed" *) logic [ROMW-1:0] rom [0:NSLOT-1];
     initial if (ROM_FILE != "") $readmemh(ROM_FILE, rom);
     wire [ROMW-1:0] romw = rom[ins.rom];
-    wire isx = ins.valid && ins.op == OP_X;
 
     // ------------------------------------------------------------------ LUT columns -> C words
     // The operand is the HB-bit hidden state (the bus is wider only for other formats); the packed word
@@ -69,32 +69,36 @@ module row_pair #(
         wire [LW-1:0] lw = romw[2*J*WB + (K-1-k)*LW +: LW];
         wire signed [WB-1:0] w0 = lw[WB-1:0];
         wire signed [WB-1:0] w1p = lw[LW-1:WB];
-        wire signed [AW-1:0] a_full = {w1p, {(FIELD-WB){w0[WB-1]}}, w0};
-        wire signed [AW-1:0] a_in = (isx && k >= 2) ? AW'(0) : a_full;
-        wire signed [BW-1:0] b_in = isx ? BW'(x_opnd) : BW'($signed(opnd[k]));
+        // A = {w1', sext(w0)} = w1 * 2^FIELD + w0 (borrow pre-applied in w1'). Op X: the generator stores
+        // {0, w_ih} in lanes 0/1 and zeros elsewhere, and the array puts the 18-bit input on bus columns 0/1.
+        wire signed [AW-1:0] a_in = {w1p, {(FIELD-WB){w0[WB-1]}}, w0};
+        wire signed [BW-1:0] b_in = $signed(opnd[k]);
         dsp_mac u (.clk(clk), .a(a_in), .b(b_in), .c(cword[k]), .first(ins.first), .en(ins.valid), .p(pacc[k]));
     end
 
-    // ------------------------------------------------------------------ stage 1 (c+3 -> c+4): unpack, left-align, groups of 3
-    function automatic logic signed [RW-1:0] lsh(input logic signed [RW-1:0] v, input logic signed [3:0] sh);
-        return v <<< sh[2:0];
-    endfunction
-    logic signed [RW-1:0] u0 [K], u1 [K];
+    // ------------------------------------------------------------------ stage 1 (c+3 -> c+4): unpack, groups of 3, borrow count
+    // Lane k: P = r1 * 2^FIELD + r0. Row 0 partial = sext(low field); row 1 partial = high field + borrow (the low
+    // field's sign). The 11 borrows are counted once and added in stage 2 instead of 11 per-lane increments.
+    logic signed [LRW-1:0] u0 [K], u1 [K];
+    logic [K-1:0] borrow;
     for (genvar k = 0; k < K; k++) begin : unp
         wire signed [FIELD-1:0] lo = pacc[k][FIELD-1:0];
-        assign u0[k] = lsh(RW'(lo), tp.shift);
-        assign u1[k] = lsh(RW'($signed(pacc[k][SW-1:FIELD])) + RW'(lo[FIELD-1]), tp.shift);
+        assign u0[k] = LRW'(lo);
+        assign u1[k] = LRW'($signed(pacc[k][SW-1:FIELD]));
+        assign borrow[k] = lo[FIELD-1];
     end
     localparam int G1 = (K + 2) / 3;
-    logic signed [RW-1:0] l1_0 [G1], l1_1 [G1];
+    logic signed [LRW-1:0] l1_0 [G1], l1_1 [G1];
+    logic [3:0] nb_q;
     logic signed [RW-1:0] x0_q, x1_q;
     always_ff @(posedge clk) begin
         for (int g = 0; g < G1; g++) begin
-            logic signed [RW-1:0] s0, s1;
+            logic signed [LRW-1:0] s0, s1;
             s0 = '0; s1 = '0;
             for (int i = 0; i < 3; i++) if (3*g + i < K) begin s0 = s0 + u0[3*g + i]; s1 = s1 + u1[3*g + i]; end
             l1_0[g] <= s0; l1_1[g] <= s1;
         end
+        nb_q <= 4'($countones(borrow));
         // op X (single products, negative alignment): right shift of the lane values
         x0_q <= RW'(pacc[0]) >>> (-tp.shift);
         x1_q <= RW'(pacc[1]) >>> (-tp.shift);
@@ -117,10 +121,16 @@ module row_pair #(
     wire signed [PREW-1:0] pj1 = one_half ? proj1[rd_e] : proj1[rd_a] + proj1[rd_a + 1];
     wire [PA-1:0] wr_a = {t2.layer[0], t2.t[TB-1:0], t2.half};
     wire wr_en = t2.valid && (t2.op == OP_PROJ || t2.op == OP_X);
+    // the alignment (a left shift, exact) is applied once to each row sum here, not per lane
+    function automatic logic signed [RW-1:0] lsh(input logic signed [RW-1:0] v, input logic signed [3:0] sh);
+        return v <<< sh[2:0];
+    endfunction
     always_ff @(posedge clk) begin
         logic signed [RW-1:0] s0, s1;
         s0 = '0; s1 = '0;
-        for (int g = 0; g < G1; g++) begin s0 = s0 + l1_0[g]; s1 = s1 + l1_1[g]; end
+        for (int g = 0; g < G1; g++) begin s0 = s0 + RW'(l1_0[g]); s1 = s1 + RW'(l1_1[g]); end
+        s1 = s1 + RW'(nb_q);
+        s0 = lsh(s0, t1.shift); s1 = lsh(s1, t1.shift);
         if (t1.op == OP_X) begin res0 <= x0_q; res1 <= x1_q; end
         else begin res0 <= s0; res1 <= s1; end
         pre0 <= s0 + b0 + pj0;

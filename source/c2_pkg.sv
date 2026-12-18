@@ -4,7 +4,7 @@ package c2_pkg;
     localparam int AW    = 27;    // DSP A operand (two packed weights)
     localparam int BW    = 18;    // DSP B operand (activation)
     localparam int PW    = 48;    // DSP P
-    localparam int OPW   = 14;    // operand bus element width (hidden state up to 12 bits, sign-extended)
+    localparam int OPW   = 18;    // operand bus element = the DSP B operand (hidden state, or the 18-bit input for op X)
     localparam int XW    = 18;    // layer-0 input element width (Q5.XF), the DSP B operand
     localparam int PREW  = 24;    // pre-activation / projection / bias width (Q.PF)
 
