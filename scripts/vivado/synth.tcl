@@ -27,13 +27,14 @@ close $f
 read_xdc [file join $out clock.xdc]
 set gl [list ROM_DIR=$dir]
 foreach g $generics { lappend gl $g }
+# generics as a Tcl dict (Vivado's Tcl 8.5 has no lmap)
+set gd [dict create]
+foreach g $generics { lassign [split $g =] k v ; dict set gd $k $v }
 if {$top eq "row_pair"} {
-    # one row-pair with its ROM: the DSP/LUT lane cell, tree and pre-add; the timing-critical block
-    set gl [list K=[dict get [join [lmap x $generics {split $x =}]] K] J=[dict get [join [lmap x $generics {split $x =}]] J] \
-            WB=[dict get [join [lmap x $generics {split $x =}]] WB] NSLOT=[dict get [join [lmap x $generics {split $x =}]] NSLOT] \
-            S=[dict get [join [lmap x $generics {split $x =}]] S] L=[dict get [join [lmap x $generics {split $x =}]] L] \
-            ROWS=[expr {4 * [dict get [join [lmap x $generics {split $x =}]] H]}] ROW0=0 XF=[dict get [join [lmap x $generics {split $x =}]] XF] \
-            PF=[dict get [join [lmap x $generics {split $x =}]] PF] ROM_FILE=$dir/rom_d0_p0.mem BIAS_FILE=$dir/bias_d0.mem]
+    # one row-pair with its ROM: the DSP/LUT lane cell, trees and pre-add; the timing-critical block
+    set gl [list K=[dict get $gd K] J=[dict get $gd J] WB=[dict get $gd WB] NSLOT=[dict get $gd NSLOT] \
+            S=[dict get $gd S] L=[dict get $gd L] ROWS=[expr {4 * [dict get $gd H]}] ROW0=0 \
+            XF=[dict get $gd XF] PF=[dict get $gd PF] ROM_FILE=$dir/rom_d0_p0.mem BIAS_FILE=$dir/bias_d0.mem]
 }
 synth_design -top $top -part $part -mode out_of_context -generic $gl
 write_checkpoint -force [file join $out synth.dcp]
